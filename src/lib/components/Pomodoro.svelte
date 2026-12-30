@@ -260,10 +260,9 @@
 
 	function refreshNotificationSupport() {
 		notificationsSupported = window.isSecureContext && 'Notification' in window;
-		if (notificationsSupported) {
-			notificationPermission = Notification.permission;
-			if (notificationPermission === 'denied') notificationsEnabled = false;
-		}
+		if (notificationsSupported) notificationPermission = Notification.permission;
+		if (!notificationsSupported || notificationPermission !== 'granted')
+			notificationsEnabled = false;
 	}
 
 	async function setNotifications(enabled: boolean) {
@@ -308,7 +307,6 @@
 			});
 			notification = current;
 			current.onclick = () => {
-				stopAlarm();
 				window.focus();
 				current.close();
 			};
@@ -382,7 +380,7 @@
 		timer = pauseTimer(timer, now);
 	}
 
-	function reset() {
+	function stop() {
 		stopAlarm();
 		closeNotification();
 		timer = createTimer(safeFocusMinutes * 60_000);
@@ -425,6 +423,7 @@
 
 	onMount(() => {
 		refreshNotificationSupport();
+		notificationsEnabled = notificationsSupported && notificationPermission === 'granted';
 		const checkTimer = () => syncTimer();
 		const interval = window.setInterval(checkTimer, 200);
 		document.addEventListener('visibilitychange', checkTimer);
@@ -543,7 +542,7 @@
 			<button type="button" onclick={pause} disabled={timer.status !== 'running'} class="button"
 				>Pause timer</button
 			>
-			<button type="button" onclick={reset} class="button">Reset</button>
+			<button type="button" onclick={stop} class="button">Stop timer</button>
 			<button type="button" onclick={() => addMinutes(1)} class="button">Add 1 minute</button>
 			<button type="button" onclick={() => addMinutes(3)} class="button">Add 3 minutes</button>
 			<button type="button" onclick={toggleAlarm} aria-pressed={alarmMode !== null} class="button">

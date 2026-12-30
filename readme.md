@@ -20,17 +20,18 @@ Files are read on the device, not uploaded. Track metadata is not persistently c
 
 ## Pomodoro
 
-Set focus minutes, break minutes, and the quantity of focus sessions. The defaults are 25 minutes, 5 minutes, and 4 sessions. Start, pause, resume, or reset the countdown. Reset unlocks the session settings.
+Set focus minutes, break minutes, and the quantity of focus sessions. The defaults are 25 minutes, 5 minutes, and 4 sessions. Start, pause, resume, or stop the countdown. Stop timer cancels the sequence, silences the alarm, closes its notification, and returns to Ready at the configured focus duration. It preserves your settings, unlocks them for editing, and does not resume music.
 
 Each phase waits for you to start the next. There is no additional break after the final focus session.
 
 - Timer completion starts a locally generated repeating alarm and pauses music without losing the playback position. Each group has three dings starting 0.33 seconds apart, followed by four seconds of silence after the last ding fades.
-- Stop alarm dismisses the sound and any open timer notification. Starting, resuming, resetting, editing, or extending the timer also stops it, as does resuming music or clicking a completion notification.
+- Stop alarm dismisses the sound and any open timer notification without cancelling the countdown. Starting, resuming, stopping, editing, or extending the timer also stops the alarm, as does resuming music.
 - Click the countdown to pause and edit its remaining time as `MM:SS`. Resume timer applies a positive duration and continues the same phase, including after completion. Add-minute buttons also work on the edited value without resuming it.
 - Add 1 minute or Add 3 minutes extends the current phase. A finished timer restarts; a paused timer stays paused. Time added before Start is included in the first focus session.
 - Resuming music after a focus timer finishes starts a one-minute extension of that focus session. This also works with system media controls when they trigger the browser's play event.
 - Test alarm starts the same repeating sequence used on completion without changing the countdown. It also sends a "Test alarm" desktop notification when notifications are enabled and permission is granted, without requesting permission again. The button becomes Stop alarm while the sequence is active.
-- Desktop notifications are optional and disabled by default. Enabling the checkbox requests browser permission. Clicking a completion notification attempts to bring the player forward.
+- Desktop notifications start enabled when the browser already has permission. Otherwise they stay off until you enable the checkbox and grant permission. Unchecking the box disables notifications for the current session and stays off when switching away and back; reloading uses the browser's permission again.
+- Clicking a test or completion notification attempts to bring the player forward and closes the notification without silencing the alarm or changing the countdown. Use Add 1 minute to extend a finished phase, or Stop timer to cancel the sequence.
 
 Notification appearance and visibility depend on the browser and OS settings. The app cannot force a minimized window to center or bypass Do Not Disturb. The tab must remain open; browser or device suspension can delay completion signals. The countdown uses an absolute deadline so delayed updates do not accumulate timing drift.
 

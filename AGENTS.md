@@ -56,11 +56,14 @@ Local Media Player is a static browser application for playing MP3s from local f
 - Clicking the countdown pauses it and opens an editable `MM:SS` value. Resume timer validates a positive duration and resumes the current phase without advancing the session. Add-minute buttons update an active edit without resuming it.
 - The completion alarm and Test alarm use the same looping Web Audio buffer. Each group starts three dings 0.33 seconds apart and waits four seconds after the last ding fades.
 - Test alarm also sends a "Test alarm" desktop notification when notifications are enabled and permission is already granted. It does not request permission or change the timer. Share notification support, error handling, and cleanup with completion notifications; Stop alarm closes the current notification as well as stopping the sound.
-- Stop the alarm on dismissal, timer start/resume/reset/edit/extension, music play, notification click, and component cleanup. Cancel pending audio startup so a late permission response cannot restart a dismissed alarm.
+- Stop the alarm on dismissal, timer start/resume/stop/edit/extension, music play, and component cleanup. Cancel pending audio startup so a late permission response cannot restart a dismissed alarm.
+- Stop timer cancels the entire sequence, closes its notification, clears any countdown edit, and returns to Ready at the configured focus duration and first session. Preserve the user's settings, unlock them, and do not resume music.
+- Clicking a notification only requests window focus and closes that notification. Do not stop the alarm or change the timer; the user can then extend the phase or use Stop timer on the page.
 - Completion pauses music without clearing the file or playback position. Starting the next phase is manual.
 - Adding time to a finished timer restarts its current phase. Adding time while paused does not resume it.
 - Music play after focus completion starts a one-minute extension. Music play after break completion does not extend the break.
-- Notifications are opt-in. Request permission only from the checkbox interaction and handle denial or unsupported APIs without breaking the timer.
+- Initialize notifications from the browser's existing opt-in on mount: enable only when supported in a secure context and permission is already granted. Do not prompt or send a notification on load.
+- Request new permission only from the checkbox interaction and handle denial or unsupported APIs without breaking the timer. Preserve an unchecked choice during the current session, including on window focus. On reload, initialize from browser permission again.
 - Notifications cannot guarantee window focus or bypass OS notification settings. Do not use blocking alerts or promise forced window attention.
 - Folder selection and notifications need supported browser APIs and a secure context. Describe requirements in documentation rather than adding general browser-support banners to the UI.
 - Library and timer state are in memory and are not restored after a reload.
