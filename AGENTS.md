@@ -6,7 +6,7 @@ Local Media Player is a static browser application for playing MP3s from local f
 
 ## Structure
 
-- `src/routes/+page.svelte` owns the selected file, playback queue, responsive layout, and connections between the player and timer.
+- `src/routes/+page.svelte` owns the selected file, playback queue, repeat mode, single-column layout, and connections between the player and timer.
 - `src/routes/+layout.svelte` imports global styles and supplies the page container.
 - `src/routes/+layout.js` enables prerendering.
 - `src/lib/components/FolderFileLister.svelte` picks directories, walks subfolders, and builds the track queue.
@@ -23,7 +23,7 @@ Local Media Player is a static browser application for playing MP3s from local f
 ## Development
 
 - Explain the proposed changes and file list, then wait for confirmation before editing code.
-- Use Bun and the committed lockfile. Do not use `npx` or install tools or dependencies without permission.
+- Use Bun 1.4.4 and the committed lockfile, matching GitHub Actions. Do not use `npx` or install tools or dependencies without permission.
 - Use TypeScript and Svelte 5 runes. Keep browser globals out of server-rendered code paths.
 - Preserve the static adapter and local-only file access. Do not add uploads, telemetry, persistent caches, or backend services without approval.
 - Keep UI components reusable and page-level orchestration small.
@@ -38,8 +38,17 @@ Local Media Player is a static browser application for playing MP3s from local f
 - Keep UI copy short. Do not add explanatory paragraphs or redundant instructions. The header uses a brief feature list; other UI text should be labels, values, statuses, or errors.
 - Headings, labels, buttons, and short statuses have no terminal punctuation. Any necessary complete sentence uses a period.
 - Do not show Now playing until a folder has been selected. Use one empty-state label when no track is selected.
-- Preserve responsive stacking, keyboard access, visible focus states, and system light/dark preferences.
+- Keep Music library, Now playing, and Pomodoro in a single column at all screen widths. Folder navigation can sit beside the track table on desktop.
+- Preserve keyboard access, visible focus states, and system light/dark preferences.
+- Use `interactive-row` for row hover styling. Do not reuse Tailwind display utility names such as `list-item` for custom classes; they override native table rows and flex layouts.
 - Do not add dividing lines above the footer or between track metadata and its length.
+
+## Playback behavior
+
+- The repeat button cycles off, all, one, then off. The default is off; there is no visible Stop button.
+- Repeat off advances through the selected folder's current sort order and stops at the end. Repeat all wraps that order in both directions. Repeat one replays the current track on completion, while manual next/previous still change tracks.
+- A null next/previous result from the table is a queue boundary, not a reason to fall back to the unsorted queue.
+- Removing the visible Stop control does not remove system Media Session stop support.
 
 ## Timer and browser behavior
 

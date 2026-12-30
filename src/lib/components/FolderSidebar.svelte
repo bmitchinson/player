@@ -40,7 +40,7 @@
 		<div class="flex-1 overflow-y-auto">
 			{#each folders as folder (folder.path)}
 				<button
-					class="flex list-item min-h-10 w-full items-center gap-2 py-2 pr-3 text-left text-sm {selectedFolder ===
+					class="interactive-row flex min-h-10 w-full items-center gap-2 py-2 pr-3 text-left text-sm {selectedFolder ===
 					folder.path
 						? 'is-selected'
 						: ''}"

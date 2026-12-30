@@ -1,6 +1,6 @@
 # SvelteKit setup
 
-Local Media Player uses Svelte 5, TypeScript, SvelteKit, Tailwind CSS 4, and Vite. Bun manages dependencies and runs the package scripts.
+Local Media Player uses Svelte 5, TypeScript, SvelteKit, Tailwind CSS 4, and Vite. Bun 1.4.4 manages dependencies and runs the package scripts, matching the version pinned in GitHub Actions.
 
 ## Static application
 
@@ -13,7 +13,7 @@ The first page renders without a selected folder. Browser-only operations, inclu
 
 ## Components and styles
 
-`src/routes/+page.svelte` connects the library, audio player, and Pomodoro timer. The components live in `src/lib/components/` and use Svelte 5 runes for reactive state.
+`src/routes/+page.svelte` stacks the library, audio player, and Pomodoro timer in a single column. It owns the repeat mode and coordinates queue navigation. The components live in `src/lib/components/` and use Svelte 5 runes for reactive state. Repeat all wraps the track table's sorted sequence; Repeat one is handled by the audio player.
 
 `src/routes/+layout.svelte` imports `src/app.css`. The stylesheet imports Tailwind and defines the shared light/dark theme, panels, buttons, fields, text styles, and focus states. Use these shared styles rather than adding independent versions of the same controls.
 

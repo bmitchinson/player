@@ -17,8 +17,8 @@
 		tracks: { file: File; fileName: string }[];
 		onTrackSelect?: (file: File, fileName: string) => void;
 		currentFileName?: string | null;
-		getNextTrack?: () => { file: File; fileName: string } | null;
-		getPreviousTrack?: () => { file: File; fileName: string } | null;
+		getNextTrack?: (wrap?: boolean) => { file: File; fileName: string } | null;
+		getPreviousTrack?: (wrap?: boolean) => { file: File; fileName: string } | null;
 	}
 
 	let {
@@ -56,8 +56,8 @@
 
 	// Expose sorted track sequence to parent
 	$effect(() => {
-		getNextTrack = () => getNextTrackInSequence();
-		getPreviousTrack = () => getPreviousTrackInSequence();
+		getNextTrack = (wrap = false) => getNextTrackInSequence(wrap);
+		getPreviousTrack = (wrap = false) => getPreviousTrackInSequence(wrap);
 	});
 
 	async function extractAllMetadata(
@@ -160,28 +160,21 @@
 		onTrackSelect?.(track.file, track.fileName);
 	}
 
-	function getNextTrackInSequence(): { file: File; fileName: string } | null {
+	function getNextTrackInSequence(wrap = false): { file: File; fileName: string } | null {
 		const sortedTracks = getSortedTracks();
 		const currentIndex = sortedTracks.findIndex((track) => track.fileName === currentFileName);
-
-		if (currentIndex === -1 || currentIndex === sortedTracks.length - 1) {
-			return null; // No current track found or already at the end
-		}
-
-		const nextTrack = sortedTracks[currentIndex + 1];
-		return { file: nextTrack.file, fileName: nextTrack.fileName };
+		if (currentIndex === -1) return null;
+		const nextTrack = sortedTracks[currentIndex + 1] || (wrap ? sortedTracks[0] : undefined);
+		return nextTrack ? { file: nextTrack.file, fileName: nextTrack.fileName } : null;
 	}
 
-	function getPreviousTrackInSequence(): { file: File; fileName: string } | null {
+	function getPreviousTrackInSequence(wrap = false): { file: File; fileName: string } | null {
 		const sortedTracks = getSortedTracks();
 		const currentIndex = sortedTracks.findIndex((track) => track.fileName === currentFileName);
-
-		if (currentIndex === -1 || currentIndex === 0) {
-			return null; // No current track found or already at the beginning
-		}
-
-		const previousTrack = sortedTracks[currentIndex - 1];
-		return { file: previousTrack.file, fileName: previousTrack.fileName };
+		if (currentIndex === -1) return null;
+		const previousTrack =
+			sortedTracks[currentIndex - 1] || (wrap ? sortedTracks[sortedTracks.length - 1] : undefined);
+		return previousTrack ? { file: previousTrack.file, fileName: previousTrack.fileName } : null;
 	}
 
 	function getSortIcon(column: 'track' | 'title' | 'artist' | 'duration'): string {
@@ -202,15 +195,19 @@
 			<p class="empty-state">No MP3 files</p>
 		{:else}
 			<div class="min-h-0 flex-1 overflow-auto">
-				<table class="w-full text-sm">
+				<table class="w-full table-fixed text-left text-sm">
 					<caption class="sr-only">Tracks in the selected folder</caption>
 					<thead class="border-theme border-b">
 						<tr>
 							{#each columns as column (column.key)}
 								<th
-									class="px-3 py-3 font-medium {column.key === 'artist'
-										? 'hidden sm:table-cell'
-										: ''} {column.key === 'duration' ? 'text-right' : 'text-left'}"
+									class="px-3 py-3 font-medium whitespace-nowrap {column.key === 'artist'
+										? 'hidden w-1/3 sm:table-cell'
+										: column.key === 'track'
+											? 'w-14'
+											: column.key === 'duration'
+												? 'w-24'
+												: ''} {column.key === 'duration' ? 'text-right' : 'text-left'}"
 									aria-sort={sortColumn === column.key
 										? sortDirection === 'asc'
 											? 'ascending'
@@ -234,20 +231,20 @@
 					<tbody>
 						{#each getSortedTracks() as track (track.fileName)}
 							<tr
-								class="border-theme list-item cursor-pointer border-b last:border-b-0 {currentFileName ===
+								class="border-theme interactive-row cursor-pointer border-b last:border-b-0 {currentFileName ===
 								track.fileName
 									? 'is-selected'
 									: ''}"
 								onclick={() => handleTrackClick(track)}
 							>
-								<td class="px-3 py-3 tabular-nums">
+								<td class="px-3 py-3 align-top whitespace-nowrap tabular-nums">
 									{#if track.isLoading}
 										<div class="skeleton h-4 w-6 animate-pulse"></div>
 									{:else}
 										{track.track || '—'}
 									{/if}
 								</td>
-								<td class="px-3 py-3">
+								<td class="px-3 py-3 align-top">
 									<button
 										type="button"
 										class="w-full text-left font-medium break-words"
@@ -270,14 +267,14 @@
 										<p class="helper-text mt-1">{track.error}</p>
 									{/if}
 								</td>
-								<td class="hidden px-3 py-3 sm:table-cell">
+								<td class="hidden px-3 py-3 align-top sm:table-cell">
 									{#if track.isLoading}
 										<div class="skeleton h-4 w-16 animate-pulse"></div>
 									{:else}
 										<div class="break-words">{track.artist || '—'}</div>
 									{/if}
 								</td>
-								<td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+								<td class="px-3 py-3 text-right align-top whitespace-nowrap tabular-nums">
 									{#if track.isLoading}
 										<div class="skeleton ml-auto h-4 w-10 animate-pulse"></div>
 									{:else}

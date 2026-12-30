@@ -1,6 +1,6 @@
 <script lang="ts">
 	import FolderFileLister from '$lib/components/FolderFileLister.svelte';
-	import AudioPlayer from '$lib/components/AudioPlayer.svelte';
+	import AudioPlayer, { type RepeatMode } from '$lib/components/AudioPlayer.svelte';
 	import Pomodoro from '$lib/components/Pomodoro.svelte';
 	import { version } from '$lib/utils/version';
 
@@ -10,12 +10,17 @@
 	let trackQueue = $state<{ file: File; fileName: string }[]>([]);
 	let currentTrackIndex = $state<number>(-1);
 	let hasFolder = $state(false);
+	let repeatMode = $state<RepeatMode>('off');
 	let player = $state<{ pause: () => void } | undefined>();
 	let pomodoro = $state<{ handleMusicPlay: () => void } | undefined>();
 
 	// Functions to get next/previous track from sorted table
-	let getNextTrack = $state<(() => { file: File; fileName: string } | null) | undefined>();
-	let getPreviousTrack = $state<(() => { file: File; fileName: string } | null) | undefined>();
+	let getNextTrack = $state<
+		((wrap?: boolean) => { file: File; fileName: string } | null) | undefined
+	>();
+	let getPreviousTrack = $state<
+		((wrap?: boolean) => { file: File; fileName: string } | null) | undefined
+	>();
 
 	function handleFileSelect(file: File, fileName: string) {
 		// Find the index of this file in the queue
@@ -45,28 +50,28 @@
 	}
 
 	function playNextTrack() {
-		// Try to get next track from sorted table first
-		const nextTrack = getNextTrack?.();
-		if (nextTrack) {
-			handleFileSelect(nextTrack.file, nextTrack.fileName);
-		} else {
-			// Fallback to original queue-based logic if table function not available
-			if (currentTrackIndex < trackQueue.length - 1) {
-				playTrack(currentTrackIndex + 1);
-			}
+		if (getNextTrack) {
+			const nextTrack = getNextTrack(repeatMode === 'all');
+			if (nextTrack) handleFileSelect(nextTrack.file, nextTrack.fileName);
+			return;
+		}
+		if (currentTrackIndex < trackQueue.length - 1) {
+			playTrack(currentTrackIndex + 1);
+		} else if (repeatMode === 'all' && trackQueue.length > 0) {
+			playTrack(0);
 		}
 	}
 
 	function playPreviousTrack() {
-		// Try to get previous track from sorted table first
-		const previousTrack = getPreviousTrack?.();
-		if (previousTrack) {
-			handleFileSelect(previousTrack.file, previousTrack.fileName);
-		} else {
-			// Fallback to original queue-based logic if table function not available
-			if (currentTrackIndex > 0) {
-				playTrack(currentTrackIndex - 1);
-			}
+		if (getPreviousTrack) {
+			const previousTrack = getPreviousTrack(repeatMode === 'all');
+			if (previousTrack) handleFileSelect(previousTrack.file, previousTrack.fileName);
+			return;
+		}
+		if (currentTrackIndex > 0) {
+			playTrack(currentTrackIndex - 1);
+		} else if (repeatMode === 'all' && trackQueue.length > 0) {
+			playTrack(trackQueue.length - 1);
 		}
 	}
 
@@ -104,11 +109,7 @@
 		</ul>
 	</header>
 
-	<div
-		class="grid grid-cols-1 items-start gap-6 {hasFolder
-			? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
-			: ''}"
-	>
+	<div class="flex min-w-0 flex-col gap-6">
 		<div class="min-w-0">
 			<FolderFileLister
 				onFileSelect={handleFileSelect}
@@ -123,6 +124,7 @@
 			<div class="min-w-0">
 				<AudioPlayer
 					bind:this={player}
+					bind:repeatMode
 					onPlay={() => pomodoro?.handleMusicPlay()}
 					{audioUrl}
 					{currentFileName}

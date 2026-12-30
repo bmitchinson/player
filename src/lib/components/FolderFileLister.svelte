@@ -20,8 +20,8 @@
 		onFileSelect?: (file: File, fileName: string) => void;
 		onTrackQueueUpdate?: (tracks: { file: File; fileName: string }[]) => void;
 		currentFileName?: string | null;
-		getNextTrack?: () => { file: File; fileName: string } | null;
-		getPreviousTrack?: () => { file: File; fileName: string } | null;
+		getNextTrack?: (wrap?: boolean) => { file: File; fileName: string } | null;
+		getPreviousTrack?: (wrap?: boolean) => { file: File; fileName: string } | null;
 	}
 
 	let {
@@ -199,14 +199,16 @@
 	}
 
 	// Bindable functions to get next/previous track from table
-	let getNextTrackFromTable = $state<(() => { file: File; fileName: string } | null) | undefined>();
+	let getNextTrackFromTable = $state<
+		((wrap?: boolean) => { file: File; fileName: string } | null) | undefined
+	>();
 	let getPreviousTrackFromTable = $state<
-		(() => { file: File; fileName: string } | null) | undefined
+		((wrap?: boolean) => { file: File; fileName: string } | null) | undefined
 	>();
 
 	$effect(() => {
-		getNextTrack = () => getNextTrackFromTable?.() || null;
-		getPreviousTrack = () => getPreviousTrackFromTable?.() || null;
+		getNextTrack = (wrap = false) => getNextTrackFromTable?.(wrap) || null;
+		getPreviousTrack = (wrap = false) => getPreviousTrackFromTable?.(wrap) || null;
 	});
 </script>
 

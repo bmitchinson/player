@@ -9,11 +9,12 @@ Hosted at [player.mitchinson.dev](https://player.mitchinson.dev).
 - Pick a local folder and browse its subfolders. Hidden files and folders are skipped.
 - Sort tracks by track number, title, artist, or length. Playback follows the table's sort order.
 - View embedded album artwork and track details.
-- Play, pause, seek, stop, repeat a song, or mute playback.
+- Play, pause, seek, or mute playback.
+- Cycle the repeat button through Repeat off, Repeat all, and Repeat one. Off plays through the selected folder once; all loops its current sort order; one repeats the current track. Manual next/previous controls still change tracks, with boundary wrapping only in Repeat all mode.
 - Adjust volume with a full-width slider in 0.1% steps, synchronized with the native audio controls.
 - Use system media controls where the browser supports the Media Session API.
 
-The library and Now playing panels sit side by side on wide screens and stack on smaller screens. Now playing stays hidden until a folder is selected.
+Music library, Now playing, and Pomodoro form a single column at every screen width. Folder navigation sits beside the track table on desktop and above it on smaller screens. Now playing stays hidden until a folder is selected.
 
 Files are read on the device, not uploaded. Track metadata is not persistently cached. The selected library and timer state are kept in memory and reset when the page reloads.
 
@@ -41,7 +42,7 @@ Audio playback, the generated alarm, notifications, and system media controls de
 
 ## Development
 
-Use Bun and the committed lockfile. No backend is required.
+Use Bun 1.4.4 and the committed lockfile. No backend is required.
 
 ```sh
 bun install --frozen-lockfile
@@ -65,6 +66,6 @@ bun run build
 bun run preview
 ```
 
-The static build is written to `build/`. GitHub Actions builds with Bun and deploys that directory to GitHub Pages. `PUBLIC_COMMIT_SHA` supplies the footer version during deployment; local builds show `dev` when it is unset or set to `development`.
+The static build is written to `build/`. GitHub Actions builds with Bun 1.4.4 and deploys that directory to GitHub Pages. `PUBLIC_COMMIT_SHA` supplies the footer version during deployment; local builds show `dev` when it is unset or set to `development`.
 
 See [sveltekit.md](sveltekit.md) for framework details and [AGENTS.md](AGENTS.md) for project structure and contributor guidance.

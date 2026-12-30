@@ -1,3 +1,11 @@
+<script module lang="ts">
+	export type RepeatMode = 'off' | 'all' | 'one';
+
+	export function nextRepeatMode(mode: RepeatMode): RepeatMode {
+		return mode === 'off' ? 'all' : mode === 'all' ? 'one' : 'off';
+	}
+</script>
+
 <script lang="ts">
 	import { parseBlob } from 'music-metadata';
 	import TrackMetadata from './TrackMetadata.svelte';
@@ -20,6 +28,7 @@
 		onNext?: () => void;
 		onPrevious?: () => void;
 		onPlay?: () => void;
+		repeatMode?: RepeatMode;
 	}
 
 	let {
@@ -30,13 +39,13 @@
 		onStop,
 		onNext,
 		onPrevious,
-		onPlay
+		onPlay,
+		repeatMode = $bindable<RepeatMode>('off')
 	}: AudioPlayerProps = $props();
 
 	let audioElement = $state<HTMLAudioElement | undefined>();
 	let metadata = $state<ITrackMetadata | null>(null);
 	let isLoadingMetadata = $state(false);
-	let repeatSong = $state(false);
 	let volume = $state(1);
 	let muted = $state(false);
 	let volumePercent = $derived(`${Math.round(volume * 1000) / 10}%`);
@@ -184,7 +193,7 @@
 	}
 
 	function handleTrackEnd() {
-		if (repeatSong && audioElement) {
+		if (repeatMode === 'one' && audioElement) {
 			audioElement.currentTime = 0;
 			audioElement.play().catch((error) => {
 				console.warn('Repeat play failed:', error);
@@ -255,11 +264,14 @@
 				<button onclick={() => (muted = !muted)} aria-pressed={muted} class="button" type="button">
 					{muted ? 'Unmute' : 'Mute'}
 				</button>
-				<button onclick={handleStop} class="button" type="button"> Stop </button>
-				<label class="choice" for="repeat-song">
-					<input type="checkbox" id="repeat-song" bind:checked={repeatSong} />
-					Repeat song
-				</label>
+				<button
+					type="button"
+					class="button"
+					onclick={() => (repeatMode = nextRepeatMode(repeatMode))}
+					aria-label={'Repeat ' + repeatMode + '. Switch to repeat ' + nextRepeatMode(repeatMode)}
+				>
+					Repeat {repeatMode}
+				</button>
 			</div>
 		</div>
 	{/if}
