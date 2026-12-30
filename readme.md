@@ -25,11 +25,11 @@ Set focus minutes, break minutes, and the quantity of focus sessions. The defaul
 Each phase waits for you to start the next. There is no additional break after the final focus session.
 
 - Timer completion starts a locally generated repeating alarm and pauses music without losing the playback position. Each group has three dings starting 0.33 seconds apart, followed by four seconds of silence after the last ding fades.
-- Stop alarm dismisses the sound. Starting, resuming, resetting, editing, or extending the timer also stops it, as does resuming music or clicking a completion notification.
+- Stop alarm dismisses the sound and any open timer notification. Starting, resuming, resetting, editing, or extending the timer also stops it, as does resuming music or clicking a completion notification.
 - Click the countdown to pause and edit its remaining time as `MM:SS`. Resume timer applies a positive duration and continues the same phase, including after completion. Add-minute buttons also work on the edited value without resuming it.
 - Add 1 minute or Add 3 minutes extends the current phase. A finished timer restarts; a paused timer stays paused. Time added before Start is included in the first focus session.
 - Resuming music after a focus timer finishes starts a one-minute extension of that focus session. This also works with system media controls when they trigger the browser's play event.
-- Test alarm starts the same repeating sequence used on completion without changing the countdown. The button becomes Stop alarm while the sequence is active.
+- Test alarm starts the same repeating sequence used on completion without changing the countdown. It also sends a "Test alarm" desktop notification when notifications are enabled and permission is granted, without requesting permission again. The button becomes Stop alarm while the sequence is active.
 - Desktop notifications are optional and disabled by default. Enabling the checkbox requests browser permission. Clicking a completion notification attempts to bring the player forward.
 
 Notification appearance and visibility depend on the browser and OS settings. The app cannot force a minimized window to center or bypass Do Not Disturb. The tab must remain open; browser or device suspension can delay completion signals. The countdown uses an absolute deadline so delayed updates do not accumulate timing drift.

@@ -226,8 +226,13 @@
 	}
 
 	function toggleAlarm() {
-		if (alarmMode) stopAlarm();
-		else void startAlarm('test');
+		if (alarmMode) {
+			stopAlarm();
+			closeNotification();
+		} else {
+			void startAlarm('test');
+			notifyTimer('test');
+		}
 	}
 
 	function editCountdown() {
@@ -283,7 +288,7 @@
 		}
 	}
 
-	function notifyCompletion() {
+	function notifyTimer(mode: 'test' | 'completion') {
 		if (!notificationsEnabled) return;
 		refreshNotificationSupport();
 		if (!notificationsSupported || notificationPermission !== 'granted') {
@@ -293,7 +298,10 @@
 		closeNotification();
 		try {
 			const current = new Notification('Local Media Player', {
-				body: `${timer.phase === 'focus' ? 'Focus' : 'Break'} ${timer.session} of ${settings.quantity} complete`,
+				body:
+					mode === 'test'
+						? 'Test alarm'
+						: `${timer.phase === 'focus' ? 'Focus' : 'Break'} ${timer.session} of ${settings.quantity} complete`,
 				tag: 'local-media-player-pomodoro',
 				requireInteraction: true,
 				silent: true
@@ -324,7 +332,7 @@
 		timer = tickTimer(timer, now);
 		if (timer.status === 'finished') {
 			onComplete?.();
-			notifyCompletion();
+			notifyTimer('completion');
 			void startAlarm('completion');
 		}
 	}
@@ -386,6 +394,7 @@
 
 	function addMinutes(minutes: number) {
 		stopAlarm();
+		closeNotification();
 		void prepareAlarm();
 		if (editing) {
 			const duration = parseTimerInput(editedTime);

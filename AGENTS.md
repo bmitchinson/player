@@ -55,6 +55,7 @@ Local Media Player is a static browser application for playing MP3s from local f
 - The countdown uses an absolute deadline rather than decrementing once per interval.
 - Clicking the countdown pauses it and opens an editable `MM:SS` value. Resume timer validates a positive duration and resumes the current phase without advancing the session. Add-minute buttons update an active edit without resuming it.
 - The completion alarm and Test alarm use the same looping Web Audio buffer. Each group starts three dings 0.33 seconds apart and waits four seconds after the last ding fades.
+- Test alarm also sends a "Test alarm" desktop notification when notifications are enabled and permission is already granted. It does not request permission or change the timer. Share notification support, error handling, and cleanup with completion notifications; Stop alarm closes the current notification as well as stopping the sound.
 - Stop the alarm on dismissal, timer start/resume/reset/edit/extension, music play, notification click, and component cleanup. Cancel pending audio startup so a late permission response cannot restart a dismissed alarm.
 - Completion pauses music without clearing the file or playback position. Starting the next phase is manual.
 - Adding time to a finished timer restarts its current phase. Adding time while paused does not resume it.
