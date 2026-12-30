@@ -1,29 +1,177 @@
 @import 'tailwindcss';
 
 @layer base {
-	/* Enable dark mode based on system preference */
+	:root {
+		color-scheme: light;
+		--page: #f6f7f9;
+		--surface: #ffffff;
+		--subtle: #f0f2f5;
+		--text: #1f2937;
+		--muted: #5b6472;
+		--border-color: #cbd1d9;
+		--focus: #2563eb;
+		--selected: #e7eefc;
+	}
+
 	@media (prefers-color-scheme: dark) {
-		html {
-			/*background-color: #333333;
-			color: #f5f5f5;
-			--border-color: #f5f5f5;*/
-
-			background-color: #212121;
-			color: #e8e8e8;
-			--border-color: #e8e8e8;
+		:root {
+			color-scheme: dark;
+			--page: #1b1d21;
+			--surface: #23262b;
+			--subtle: #2c3036;
+			--text: #edf0f4;
+			--muted: #b0b7c3;
+			--border-color: #454b55;
+			--focus: #93b4fa;
+			--selected: #303e58;
 		}
 	}
 
-	@media (prefers-color-scheme: light) {
-		html {
-			background-color: white;
-			color: black;
-			--border-color: black;
-		}
+	html {
+		background: var(--page);
+		color: var(--text);
+		line-height: 1.6;
 	}
 
-	/* Apply border color custom property */
+	:where(button, input, a):focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 3px;
+	}
+
+	button:not(:disabled),
+	input[type='checkbox']:not(:disabled),
+	input[type='range']:not(:disabled) {
+		cursor: pointer;
+	}
+
+	button:disabled,
+	input:disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
+	input[type='checkbox'],
+	input[type='range'] {
+		accent-color: var(--focus);
+	}
+}
+
+@layer components {
 	.border-theme {
 		border-color: var(--border-color);
+	}
+
+	.panel {
+		border: 1px solid var(--border-color);
+		border-radius: 0.75rem;
+		background: var(--surface);
+		padding: 1.25rem;
+	}
+
+	@media (min-width: 40rem) {
+		.panel {
+			padding: 1.5rem;
+		}
+	}
+
+	.subpanel {
+		border: 1px solid var(--border-color);
+		border-radius: 0.5rem;
+		background: var(--surface);
+	}
+
+	.panel-title {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 600;
+	}
+
+	.subpanel-title,
+	.field-label {
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.muted,
+	.helper-text {
+		color: var(--muted);
+	}
+
+	.helper-text {
+		font-size: 0.875rem;
+		line-height: 1.6;
+	}
+
+	.empty-state {
+		padding: 2rem 1rem;
+		color: var(--muted);
+		text-align: center;
+	}
+
+	.button {
+		display: inline-flex;
+		min-height: 2.5rem;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		border: 1px solid var(--border-color);
+		border-radius: 0.5rem;
+		background: var(--subtle);
+		padding: 0.5rem 1rem;
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.5;
+	}
+
+	.button:hover:not(:disabled) {
+		background: var(--selected);
+	}
+
+	.button-primary {
+		border-color: var(--text);
+		background: var(--text);
+		color: var(--surface);
+	}
+
+	.button-primary:hover:not(:disabled) {
+		background: var(--text);
+		opacity: 0.85;
+	}
+
+	.field {
+		min-width: 0;
+		min-height: 2.5rem;
+		width: 100%;
+		border: 1px solid var(--border-color);
+		border-radius: 0.5rem;
+		background: var(--page);
+		padding: 0.5rem 0.75rem;
+	}
+
+	.choice {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+	}
+
+	.choice input {
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+	}
+
+	.list-item:hover {
+		background: var(--subtle);
+	}
+
+	.is-selected,
+	.is-selected:hover {
+		background: var(--selected);
+	}
+
+	.skeleton {
+		border-radius: 0.25rem;
+		background: var(--subtle);
 	}
 }

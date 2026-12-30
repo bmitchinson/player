@@ -26,78 +26,63 @@
 	function getDisplayTitle(): string {
 		if (metadata?.title) return metadata.title;
 		if (fileName) return fileName.replace('.mp3', '');
-		return 'Unknown Track';
+		return 'Unknown track';
 	}
 </script>
 
-<div class="border-theme w-full rounded-lg border p-4">
+<div class="w-full">
 	<div class="space-y-3">
-		<div class="text-center">
-			<h3 class="uppercase">Now Playing</h3>
-		</div>
+		<h2 id="now-playing-heading" class="panel-title">Now playing</h2>
 
 		{#if isLoading}
-			<div class="py-4 text-center">
-				<div class="animate-pulse space-y-2">
-					<div class="mx-auto h-6 w-3/4 rounded"></div>
-					<div class="mx-auto h-4 w-1/2 rounded"></div>
-					<div class="mx-auto h-4 w-1/3 rounded"></div>
-				</div>
-			</div>
+			<p class="empty-state" role="status">Reading track details</p>
 		{:else if metadata || fileName}
-			<div class="flex gap-4">
+			<div class="space-y-6">
 				<!-- Album Artwork -->
-				<div class="flex-shrink-0">
+				<div class="mx-auto aspect-square w-full max-w-72">
 					{#if metadata?.artwork}
 						<img
 							src={metadata.artwork}
 							alt="Album artwork"
-							class="h-32 w-32 rounded-lg object-cover"
+							class="subpanel h-full w-full object-contain"
 						/>
 					{:else}
-						<div class="flex h-32 w-32 items-center justify-center rounded-lg">
-							<div class="text-center">
-								<span>🎵</span>
-								<p class="mt-1">No Artwork</p>
-							</div>
+						<div class="subpanel muted flex h-full w-full items-center justify-center text-sm">
+							<p>No artwork</p>
 						</div>
 					{/if}
 				</div>
 
 				<!-- Metadata -->
-				<div class="flex-1 space-y-2">
+				<dl class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
 					<div>
-						<dt class="uppercase">Title</dt>
+						<dt class="field-label muted">Title</dt>
 						<dd class="break-words">{getDisplayTitle()}</dd>
 					</div>
 
 					<div>
-						<dt class="uppercase">Artist</dt>
+						<dt class="field-label muted">Artist</dt>
 						<dd class="break-words">{metadata?.artist || '—'}</dd>
 					</div>
 
 					<div>
-						<dt class="uppercase">Album</dt>
+						<dt class="field-label muted">Album</dt>
 						<dd class="break-words">{metadata?.album || '—'}</dd>
 					</div>
 
 					<div>
-						<dt class="uppercase">Track</dt>
+						<dt class="field-label muted">Track</dt>
 						<dd class="break-words">{metadata?.track || '—'}</dd>
 					</div>
 
-					<div class="border-theme flex items-center justify-between border-t pt-2">
-						<div>
-							<dt class="uppercase">Length</dt>
-							<dd>{formatDuration(metadata?.duration)}</dd>
-						</div>
+					<div>
+						<dt class="field-label muted">Length</dt>
+						<dd class="tabular-nums">{formatDuration(metadata?.duration)}</dd>
 					</div>
-				</div>
+				</dl>
 			</div>
 		{:else}
-			<div class="py-6 text-center">
-				<p>Select a track to see metadata</p>
-			</div>
+			<p class="empty-state">No track selected</p>
 		{/if}
 	</div>
 </div>

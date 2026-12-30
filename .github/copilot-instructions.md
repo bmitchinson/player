@@ -1,14 +1,9 @@
-LLM Notes:
+# Contributor guidance
 
-- do not run npx commands, this repo uses bun.
-- If you try to validate changes made to the sveltekit app and run `bun run dev` or `bun run preview` the terminal will hang because that's a held process. Don't run those commands, I already have the app running on 5173
+Follow [AGENTS.md](../AGENTS.md) for the application's purpose, source structure, UI conventions, browser constraints, and development workflow.
 
-Strive for the following:
+Use Bun, TypeScript, Svelte 5 runes, and the static SvelteKit adapter. Use the shared styles in `src/app.css` rather than introducing competing panel or control styles. Keep files local to the device and UI copy brief.
 
-- Introduce no asthetic related css styles to the application at all unless explicitly instructed. Only css rules regarding layout / formatting should be utilized.
-- This is a static website using the static svelte adapter.
-- TypeScript Support: Full type safety with proper API declarations
-- Modern Svelte: Use Svelte 5 syntax with `$state` runes
-- Responsive Design: Better styling that works on different screen sizes. You're free to use tailwind.
-- Browser Compatibility: Clear messaging in chat responses about browser support requirements. Not displayed on the UI.
-- Component Architecture: Reusable component that can be easily imported elsewhere. Feel free to create additional components and ensure the Page.svelte files stay reasonably small.
+Before starting a development or preview server, check whether one is already running. These commands are long-running processes, not validation checks. Run `bun run check`, `bun run lint`, and `bun run build` for validation; keep server logs and temporary reports outside the repository.
+
+[readme.md](../readme.md) describes user-facing features and browser requirements. [sveltekit.md](../sveltekit.md) describes the framework setup. Keep these documents accurate without adding work logs or implementation history.

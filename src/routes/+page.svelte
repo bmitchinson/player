@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FolderFileLister from '$lib/components/FolderFileLister.svelte';
 	import AudioPlayer from '$lib/components/AudioPlayer.svelte';
-	import CacheManager from '$lib/components/CacheManager.svelte';
+	import Pomodoro from '$lib/components/Pomodoro.svelte';
 	import { version } from '$lib/utils/version';
 
 	let audioUrl = $state<string | null>(null);
@@ -9,13 +9,13 @@
 	let currentFile = $state<File | null>(null);
 	let trackQueue = $state<{ file: File; fileName: string }[]>([]);
 	let currentTrackIndex = $state<number>(-1);
+	let hasFolder = $state(false);
+	let player = $state<{ pause: () => void } | undefined>();
+	let pomodoro = $state<{ handleMusicPlay: () => void } | undefined>();
 
 	// Functions to get next/previous track from sorted table
 	let getNextTrack = $state<(() => { file: File; fileName: string } | null) | undefined>();
 	let getPreviousTrack = $state<(() => { file: File; fileName: string } | null) | undefined>();
-
-	// Cache manager state
-	let showCacheManager = $state(false);
 
 	function handleFileSelect(file: File, fileName: string) {
 		// Find the index of this file in the queue
@@ -71,6 +71,7 @@
 	}
 
 	function updateTrackQueue(files: { file: File; fileName: string }[]) {
+		hasFolder = true;
 		trackQueue = files;
 	}
 
@@ -93,54 +94,52 @@
 	<meta name="description" content="A web-based MP3 player for local music files" />
 </svelte:head>
 
-<main class="w-full max-w-3xl space-y-6">
-	<div class="space-y-2 text-center">
-		<div class="flex items-center justify-between">
-			<div></div>
-			<div>
-				<h1>Local Media Player</h1>
-				<p>Select a folder containing MP3 files to browse and play your music.</p>
-			</div>
-			<div>
-				<button
-					onclick={() => (showCacheManager = true)}
-					class="border-theme rounded border px-3 py-1"
-					type="button"
-					title="Cache Management"
-				>
-					⚙️ Cache
-				</button>
-			</div>
+<main class="w-full space-y-6 sm:space-y-8 {hasFolder ? '' : 'max-w-xl'}">
+	<header class="space-y-3 px-1">
+		<h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Local Media Player</h1>
+		<ul class="muted list-disc space-y-1 pl-5 text-sm">
+			<li>Play local MP3s</li>
+			<li>Browse folders and album art</li>
+			<li>Focus with a Pomodoro timer</li>
+		</ul>
+	</header>
+
+	<div
+		class="grid grid-cols-1 items-start gap-6 {hasFolder
+			? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+			: ''}"
+	>
+		<div class="min-w-0">
+			<FolderFileLister
+				onFileSelect={handleFileSelect}
+				onTrackQueueUpdate={updateTrackQueue}
+				{currentFileName}
+				bind:getNextTrack
+				bind:getPreviousTrack
+			/>
 		</div>
+
+		{#if hasFolder}
+			<div class="min-w-0">
+				<AudioPlayer
+					bind:this={player}
+					onPlay={() => pomodoro?.handleMusicPlay()}
+					{audioUrl}
+					{currentFileName}
+					{currentFile}
+					onTrackEnd={playNextTrack}
+					onStop={handleStop}
+					onNext={playNextTrack}
+					onPrevious={playPreviousTrack}
+				/>
+			</div>
+		{/if}
 	</div>
 
-	<div class="w-full">
-		<FolderFileLister
-			onFileSelect={handleFileSelect}
-			onTrackQueueUpdate={updateTrackQueue}
-			{currentFileName}
-			bind:getNextTrack
-			bind:getPreviousTrack
-		/>
-	</div>
-
-	<div class="w-full">
-		<AudioPlayer
-			{audioUrl}
-			{currentFileName}
-			{currentFile}
-			onTrackEnd={playNextTrack}
-			onStop={handleStop}
-			onNext={playNextTrack}
-			onPrevious={playPreviousTrack}
-		/>
-	</div>
-
-	<!-- Cache Manager Modal -->
-	<CacheManager isOpen={showCacheManager} onClose={() => (showCacheManager = false)} />
+	<Pomodoro bind:this={pomodoro} onComplete={() => player?.pause()} />
 
 	<!-- Version Footer -->
-	<footer class="border-theme mt-8 border-t pt-4 text-center text-sm text-gray-500">
+	<footer class="helper-text text-center">
 		<p>
 			<a
 				href={version.repositoryUrl}
@@ -148,7 +147,7 @@
 				rel="noopener noreferrer"
 				class="hover:underline"
 			>
-				Version: {version.shortSha}
+				Version {version.shortSha}
 			</a>
 		</p>
 	</footer>

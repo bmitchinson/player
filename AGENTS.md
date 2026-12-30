@@ -1,0 +1,72 @@
+# Local Media Player
+
+## Purpose
+
+Local Media Player is a static browser application for playing MP3s from local folders and running Pomodoro focus sessions alongside music. Files stay on the user's device. There is no backend, upload endpoint, or persistent metadata cache.
+
+## Structure
+
+- `src/routes/+page.svelte` owns the selected file, playback queue, responsive layout, and connections between the player and timer.
+- `src/routes/+layout.svelte` imports global styles and supplies the page container.
+- `src/routes/+layout.js` enables prerendering.
+- `src/lib/components/FolderFileLister.svelte` picks directories, walks subfolders, and builds the track queue.
+- `src/lib/components/FolderSidebar.svelte` displays and selects folders.
+- `src/lib/components/TrackTable.svelte` reads metadata, sorts tracks, and exposes the sorted next/previous sequence.
+- `src/lib/components/AudioPlayer.svelte` owns the audio element, volume, repeat, Media Session integration, and playback events. Its exported pause method preserves the current track and position.
+- `src/lib/components/TrackMetadata.svelte` displays artwork and track details within the player panel.
+- `src/lib/components/Pomodoro.svelte` owns timer state, pure timer transitions and alarm-sample generation, the editable countdown, repeating alarm, optional desktop notifications, and the music-play extension handler.
+- `src/lib/utils/version.ts` reads `PUBLIC_COMMIT_SHA` for the version footer.
+- `src/app.css` defines Tailwind integration, light/dark theme variables, and shared UI classes.
+- `static/` contains assets copied into the site.
+- `.github/workflows/` builds with Bun and deploys `build/` to GitHub Pages.
+
+## Development
+
+- Explain the proposed changes and file list, then wait for confirmation before editing code.
+- Use Bun and the committed lockfile. Do not use `npx` or install tools or dependencies without permission.
+- Use TypeScript and Svelte 5 runes. Keep browser globals out of server-rendered code paths.
+- Preserve the static adapter and local-only file access. Do not add uploads, telemetry, persistent caches, or backend services without approval.
+- Keep UI components reusable and page-level orchestration small.
+- Keep reports, temporary tests, and server logs outside the source tree.
+- Do not commit, push, or perform other Git mutations without authorization.
+
+## UI conventions
+
+- Keep the application name Local Media Player.
+- Use the shared `panel`, `subpanel`, `panel-title`, `button`, `button-primary`, `field`, `field-label`, `choice`, and text classes from `src/app.css`.
+- Use sentence case for headings and labels. Keep a clear hierarchy between the page heading, panel headings, and field labels.
+- Keep UI copy short. Do not add explanatory paragraphs or redundant instructions. The header uses a brief feature list; other UI text should be labels, values, statuses, or errors.
+- Headings, labels, buttons, and short statuses have no terminal punctuation. Any necessary complete sentence uses a period.
+- Do not show Now playing until a folder has been selected. Use one empty-state label when no track is selected.
+- Preserve responsive stacking, keyboard access, visible focus states, and system light/dark preferences.
+- Do not add dividing lines above the footer or between track metadata and its length.
+
+## Timer and browser behavior
+
+- The countdown uses an absolute deadline rather than decrementing once per interval.
+- Clicking the countdown pauses it and opens an editable `MM:SS` value. Resume timer validates a positive duration and resumes the current phase without advancing the session. Add-minute buttons update an active edit without resuming it.
+- The completion alarm and Test alarm use the same looping Web Audio buffer. Each group starts three dings 0.33 seconds apart and waits four seconds after the last ding fades.
+- Stop the alarm on dismissal, timer start/resume/reset/edit/extension, music play, notification click, and component cleanup. Cancel pending audio startup so a late permission response cannot restart a dismissed alarm.
+- Completion pauses music without clearing the file or playback position. Starting the next phase is manual.
+- Adding time to a finished timer restarts its current phase. Adding time while paused does not resume it.
+- Music play after focus completion starts a one-minute extension. Music play after break completion does not extend the break.
+- Notifications are opt-in. Request permission only from the checkbox interaction and handle denial or unsupported APIs without breaking the timer.
+- Notifications cannot guarantee window focus or bypass OS notification settings. Do not use blocking alerts or promise forced window attention.
+- Folder selection and notifications need supported browser APIs and a secure context. Describe requirements in documentation rather than adding general browser-support banners to the UI.
+- Library and timer state are in memory and are not restored after a reload.
+
+## Validation and servers
+
+Run the available checks after changes:
+
+```sh
+bun run check
+bun run lint
+bun run build
+```
+
+There is no committed automated test runner. Timer transition functions are exported from the Pomodoro component's module script for isolated checks. Type checks and server-rendered checks do not replace browser testing of layout, playback, sound, or desktop notifications.
+
+Check for an existing listener before starting a server. `bun run dev` and `bun run preview` are held processes, so agents should background them when hosting is requested. Keep logs outside the repository. Restart the preview server after rebuilding to refresh its asset list.
+
+Update [readme.md](readme.md) and [sveltekit.md](sveltekit.md) when features, browser requirements, or development commands change. Document the current application, not a chronology of changes.

@@ -1,38 +1,35 @@
-# sv
+# SvelteKit setup
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Local Media Player uses Svelte 5, TypeScript, SvelteKit, Tailwind CSS 4, and Vite. Bun manages dependencies and runs the package scripts.
 
-## Creating a project
+## Static application
 
-If you're seeing this, you've probably already done this step. Congrats!
+- `svelte.config.js` uses `@sveltejs/adapter-static`.
+- `src/routes/+layout.js` enables prerendering.
+- The production output is `build/`, with no application server or upload endpoint.
+- GitHub Actions publishes the static output to GitHub Pages.
 
-```sh
-# create a new project in the current directory
-npx sv create
+The first page renders without a selected folder. Browser-only operations, including folder picking, audio, notification permission, and timer intervals, belong in event handlers, client effects, or `onMount`. Do not access browser globals during server rendering.
 
-# create a new project in my-app
-npx sv create my-app
-```
+## Components and styles
 
-## Developing
+`src/routes/+page.svelte` connects the library, audio player, and Pomodoro timer. The components live in `src/lib/components/` and use Svelte 5 runes for reactive state.
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+`src/routes/+layout.svelte` imports `src/app.css`. The stylesheet imports Tailwind and defines the shared light/dark theme, panels, buttons, fields, text styles, and focus states. Use these shared styles rather than adding independent versions of the same controls.
 
-```sh
-npm run dev
+`music-metadata` reads track tags, artwork, and duration directly from local `File` objects. Object URLs provide playback and artwork without uploading files.
 
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
+## Commands
 
 ```sh
-npm run build
+bun install --frozen-lockfile
+bun run dev
+bun run check
+bun run lint
+bun run build
+bun run preview
 ```
 
-You can preview the production build with `npm run preview`.
+The development and preview commands keep running until stopped. Check for an existing server before starting one. Restart a preview process after rebuilding so its asset list matches the new static output.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+See [readme.md](readme.md) for features and browser requirements, and [AGENTS.md](AGENTS.md) for the source map and development conventions.

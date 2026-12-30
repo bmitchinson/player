@@ -19,6 +19,7 @@
 		onStop?: () => void;
 		onNext?: () => void;
 		onPrevious?: () => void;
+		onPlay?: () => void;
 	}
 
 	let {
@@ -28,13 +29,18 @@
 		onTrackEnd,
 		onStop,
 		onNext,
-		onPrevious
+		onPrevious,
+		onPlay
 	}: AudioPlayerProps = $props();
 
 	let audioElement = $state<HTMLAudioElement | undefined>();
 	let metadata = $state<ITrackMetadata | null>(null);
 	let isLoadingMetadata = $state(false);
 	let repeatSong = $state(false);
+	let volume = $state(1);
+	let muted = $state(false);
+	let volumePercent = $derived(`${Math.round(volume * 1000) / 10}%`);
+	let autoplayTimeout: ReturnType<typeof setTimeout> | undefined;
 
 	// Extract metadata when a new file is loaded
 	$effect(() => {
@@ -55,15 +61,31 @@
 
 	// Auto-play when new track is loaded
 	$effect(() => {
-		if (audioElement && audioUrl) {
-			// Small delay to ensure audio is ready
-			setTimeout(() => {
-				audioElement?.play().catch((error) => {
+		const element = audioElement;
+		if (element && audioUrl) {
+			autoplayTimeout = setTimeout(() => {
+				element.play().catch((error) => {
 					console.warn('Auto-play failed:', error);
 				});
 			}, 100);
+			return () => clearTimeout(autoplayTimeout);
 		}
 	});
+
+	// Pause for a timer without clearing the track or its playback position.
+	export function pause() {
+		clearTimeout(autoplayTimeout);
+		audioElement?.pause();
+	}
+
+	function handlePlay() {
+		if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+		onPlay?.();
+	}
+
+	function handlePause() {
+		if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+	}
 
 	async function extractMetadata(file: File) {
 		isLoadingMetadata = true;
@@ -116,7 +138,7 @@
 		// Set MediaSession metadata if supported
 		if ('mediaSession' in navigator) {
 			const mediaMetadata: MediaMetadataInit = {
-				title: metadata.title || currentFileName || 'Unknown Track',
+				title: metadata.title || currentFileName || 'Unknown track',
 				artist: metadata.artist || '',
 				album: metadata.album || ''
 			};
@@ -189,38 +211,56 @@
 	}
 </script>
 
-<div class="w-full space-y-4">
-	<!-- Metadata Display -->
+<section class="panel w-full space-y-6" aria-labelledby="now-playing-heading">
 	<TrackMetadata {metadata} fileName={currentFileName} isLoading={isLoadingMetadata} />
 
-	<!-- Audio Player -->
-	<div class="border-theme w-full rounded-lg border p-6">
-		{#if audioUrl && currentFileName}
-			<div class="space-y-4">
-				<div class="flex items-center gap-4">
-					<audio
-						bind:this={audioElement}
-						src={audioUrl}
-						controls
-						preload="metadata"
-						class="flex-1"
-						onended={handleTrackEnd}
-					>
-						Your browser does not support the audio element.
-					</audio>
+	{#if audioUrl && currentFileName}
+		<div class="space-y-4">
+			<audio
+				bind:this={audioElement}
+				bind:volume
+				bind:muted
+				src={audioUrl}
+				controls
+				preload="metadata"
+				class="w-full"
+				onended={handleTrackEnd}
+				onplay={handlePlay}
+				onpause={handlePause}
+			>
+				Your browser does not support the audio element.
+			</audio>
 
-					<button onclick={handleStop} class="rounded px-4 py-2" type="button"> Stop </button>
+			<div class="space-y-1">
+				<div class="flex items-center justify-between gap-4">
+					<label for="volume" class="field-label">Volume</label>
+					<output for="volume" class="muted text-sm tabular-nums">
+						{muted ? 'Muted' : volumePercent}
+					</output>
 				</div>
+				<input
+					id="volume"
+					type="range"
+					min="0"
+					max="1"
+					step="0.001"
+					bind:value={volume}
+					oninput={() => (muted = false)}
+					aria-valuetext={volumePercent}
+					class="h-10 w-full cursor-pointer"
+				/>
+			</div>
 
-				<div class="flex items-center gap-2">
-					<input type="checkbox" id="repeat-song" bind:checked={repeatSong} class="h-4 w-4" />
-					<label for="repeat-song" class="text-sm">Repeat Song</label>
-				</div>
+			<div class="flex flex-wrap items-center gap-4">
+				<button onclick={() => (muted = !muted)} aria-pressed={muted} class="button" type="button">
+					{muted ? 'Unmute' : 'Mute'}
+				</button>
+				<button onclick={handleStop} class="button" type="button"> Stop </button>
+				<label class="choice" for="repeat-song">
+					<input type="checkbox" id="repeat-song" bind:checked={repeatSong} />
+					Repeat song
+				</label>
 			</div>
-		{:else}
-			<div class="py-4 text-center">
-				<p>No track selected. Click on an MP3 file from the list above to start playing.</p>
-			</div>
-		{/if}
-	</div>
-</div>
+		</div>
+	{/if}
+</section>

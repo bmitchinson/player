@@ -86,23 +86,24 @@
 	}
 
 	async function pickFolder() {
-		fileList = [];
 		isLoading = true;
 		error = null;
 
 		try {
 			// Check if the File System Access API is supported
 			if (!('showDirectoryPicker' in window)) {
-				throw new Error('File System Access API is not supported in this browser');
+				throw new Error('Folder access is unavailable');
 			}
 
 			// Show directory picker
-			directoryHandle = await window.showDirectoryPicker();
+			const pickedDirectory = await window.showDirectoryPicker();
+			const files: FileItem[] = [];
 
-			// Recursively get all files
-			for await (const fileItem of getFilesRecursively(directoryHandle)) {
-				fileList = [...fileList, fileItem];
+			for await (const fileItem of getFilesRecursively(pickedDirectory)) {
+				files.push(fileItem);
 			}
+			directoryHandle = pickedDirectory;
+			fileList = files;
 
 			// Extract folders from file list
 			extractFolders();
@@ -209,27 +210,28 @@
 	});
 </script>
 
-<div class="w-full space-y-4">
-	<div class="text-center">
-		<button
-			onclick={pickFolder}
-			disabled={isLoading}
-			class="rounded-lg px-6 py-3 disabled:cursor-not-allowed disabled:opacity-50"
-		>
-			{isLoading ? 'Loading...' : 'Pick Folder'}
+<section class="panel w-full space-y-5" aria-labelledby="library-heading">
+	<div
+		class={folderList.length > 0
+			? 'flex flex-wrap items-center justify-between gap-4'
+			: 'space-y-4 py-4 text-center'}
+	>
+		<h2 id="library-heading" class="panel-title">Music library</h2>
+		<button onclick={pickFolder} disabled={isLoading} type="button" class="button button-primary">
+			{isLoading ? 'Loading folders' : 'Pick folder'}
 		</button>
 	</div>
 
 	{#if error}
-		<div class="border-theme rounded-lg border p-4 text-center">
-			<p>Error: {error}</p>
+		<div class="subpanel p-4 text-sm" role="alert">
+			<p>{error.replace(/[.!?]+$/, '')}</p>
 		</div>
 	{/if}
 
-	{#if fileList.length > 0}
+	{#if folderList.length > 0}
 		<div class="flex flex-col gap-4 lg:flex-row">
 			<!-- Folder Sidebar -->
-			<div class="w-full lg:w-64 lg:flex-shrink-0">
+			<div class="w-full lg:w-48 lg:flex-shrink-0">
 				<div class="h-64 lg:h-[32rem]">
 					<FolderSidebar
 						folders={folderList}
@@ -253,4 +255,4 @@
 			</div>
 		</div>
 	{/if}
-</div>
+</section>

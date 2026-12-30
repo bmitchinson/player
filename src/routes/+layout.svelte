@@ -10,7 +10,9 @@
 </svelte:head>
 
 <div class="min-h-screen">
-	<div class="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-start p-6">
+	<div
+		class="mx-auto flex min-h-screen max-w-7xl flex-col items-center justify-start px-4 py-6 sm:px-8 sm:py-10"
+	>
 		{@render children?.()}
 	</div>
 </div>

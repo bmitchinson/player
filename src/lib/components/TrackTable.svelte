@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { parseBlob } from 'music-metadata';
-	import { MetadataCache, type FileIdentifier } from '$lib/utils/metadataCache';
 
 	interface TrackData {
 		file: File;
@@ -30,17 +29,29 @@
 		getPreviousTrack = $bindable()
 	}: TrackTableProps = $props();
 
+	const columns = [
+		{ key: 'track', label: '#', name: 'track number' },
+		{ key: 'title', label: 'Title', name: 'title' },
+		{ key: 'artist', label: 'Artist', name: 'artist' },
+		{ key: 'duration', label: 'Length', name: 'length' }
+	] as const;
+
 	let trackData = $state<TrackData[]>([]);
 	let sortColumn = $state<'track' | 'title' | 'artist' | 'duration'>('track');
 	let sortDirection = $state<'asc' | 'desc'>('asc');
 
 	// Extract metadata when tracks change
 	$effect(() => {
-		if (tracks.length > 0) {
-			extractAllMetadata();
+		let active = true;
+		const selectedTracks = tracks;
+		if (selectedTracks.length > 0) {
+			void extractAllMetadata(selectedTracks, () => active);
 		} else {
 			trackData = [];
 		}
+		return () => {
+			active = false;
+		};
 	});
 
 	// Expose sorted track sequence to parent
@@ -49,9 +60,11 @@
 		getPreviousTrack = () => getPreviousTrackInSequence();
 	});
 
-	async function extractAllMetadata() {
-		// Build complete array without reactive updates
-		const newTrackData: TrackData[] = tracks.map((track) => ({
+	async function extractAllMetadata(
+		selectedTracks: { file: File; fileName: string }[],
+		isActive: () => boolean
+	) {
+		const newTrackData: TrackData[] = selectedTracks.map((track) => ({
 			file: track.file,
 			fileName: track.fileName,
 			isLoading: true
@@ -60,73 +73,35 @@
 		// Set loading state once
 		trackData = newTrackData;
 
-		// Collect metadata to cache in batch
-		const toBatch: Array<{
-			identifier: FileIdentifier;
-			metadata: import('$lib/utils/metadataCache').CompactMetadata;
-		}> = [];
-
 		// Process all tracks into final array
 		const finalTrackData: TrackData[] = [];
 
-		for (let i = 0; i < tracks.length; i++) {
-			const track = tracks[i];
-			let trackInfo: TrackData = {
+		for (const track of selectedTracks) {
+			if (!isActive()) return;
+			const trackInfo: TrackData = {
 				file: track.file,
 				fileName: track.fileName,
 				isLoading: false
 			};
 
 			try {
-				const identifier = MetadataCache.createIdentifier(track.file, track.fileName);
-
-				// Check cache first
-				const cached = MetadataCache.get(identifier);
-				if (cached) {
-					const expanded = MetadataCache.expandMetadata(cached);
-					trackInfo.title = expanded.title || track.fileName.replace('.mp3', '');
-					trackInfo.artist = expanded.artist;
-					trackInfo.album = expanded.album;
-					trackInfo.track = expanded.track;
-					trackInfo.duration = expanded.duration;
-				} else {
-					// Extract from file
-					const metadata = await parseBlob(track.file);
-					const extracted = {
-						title: metadata.common.title,
-						artist: metadata.common.artist,
-						album: metadata.common.album,
-						track: metadata.common.track?.no || undefined,
-						duration: metadata.format.duration
-					};
-
-					trackInfo.title = extracted.title || track.fileName.replace('.mp3', '');
-					trackInfo.artist = extracted.artist;
-					trackInfo.album = extracted.album;
-					trackInfo.track = extracted.track;
-					trackInfo.duration = extracted.duration;
-
-					// Add to batch cache
-					toBatch.push({
-						identifier,
-						metadata: MetadataCache.compactMetadata(extracted)
-					});
-				}
+				const metadata = await parseBlob(track.file, { skipCovers: true });
+				trackInfo.title = metadata.common.title || track.fileName.replace('.mp3', '');
+				trackInfo.artist = metadata.common.artist;
+				trackInfo.album = metadata.common.album;
+				trackInfo.track = metadata.common.track?.no || undefined;
+				trackInfo.duration = metadata.format.duration;
 			} catch {
 				trackInfo.title = track.fileName.replace('.mp3', '');
-				trackInfo.error = 'Failed to extract metadata';
+				trackInfo.error = 'Track details unavailable';
 			}
 
 			finalTrackData.push(trackInfo);
 		}
 
-		// Batch cache all new metadata
-		if (toBatch.length > 0) {
-			MetadataCache.setBatch(toBatch);
+		if (isActive()) {
+			trackData = finalTrackData;
 		}
-
-		// Single final update
-		trackData = finalTrackData;
 	}
 
 	function handleSort(column: 'track' | 'title' | 'artist' | 'duration') {
@@ -210,150 +185,119 @@
 	}
 
 	function getSortIcon(column: 'track' | 'title' | 'artist' | 'duration'): string {
-		if (sortColumn !== column) return '↕️';
+		if (sortColumn !== column) return '↕';
 		return sortDirection === 'asc' ? '↑' : '↓';
 	}
 </script>
 
-<div class="flex h-full w-full flex-col">
-	{#if trackData.length === 0}
-		<div class="flex flex-1 items-center justify-center">
-			<p>No tracks loaded. Select a folder to see tracks.</p>
+<div class="flex h-full w-full flex-col gap-2">
+	<section
+		class="subpanel flex min-h-0 flex-1 flex-col overflow-hidden"
+		aria-labelledby="tracks-heading"
+	>
+		<div class="border-theme border-b p-3">
+			<h3 id="tracks-heading" class="subpanel-title">Tracks</h3>
 		</div>
-	{:else}
-		<div class="border-theme flex-1 overflow-auto rounded-lg border">
-			<table class="w-full">
-				<thead class="border-theme border-b">
-					<tr>
-						<th class="w-16 px-2 py-3 text-center sm:px-4">
-							<button
-								class="flex items-center gap-1 sm:gap-2"
-								onclick={() => handleSort('track')}
-								type="button"
-							>
-								<span class="hidden sm:inline">#</span>
-								<span class="sm:hidden">#</span>
-								{getSortIcon('track')}
-							</button>
-						</th>
-						<th class="px-2 py-3 text-left sm:px-4">
-							<button
-								class="flex items-center gap-1 sm:gap-2"
-								onclick={() => handleSort('title')}
-								type="button"
-							>
-								<span class="hidden sm:inline">Title</span>
-								<span class="sm:hidden">Title</span>
-								{getSortIcon('title')}
-							</button>
-						</th>
-						<th class="hidden px-2 py-3 text-left sm:table-cell sm:px-4">
-							<button
-								class="flex items-center gap-1 sm:gap-2"
-								onclick={() => handleSort('artist')}
-								type="button"
-							>
-								Artist {getSortIcon('artist')}
-							</button>
-						</th>
-						<th class="px-2 py-3 text-left sm:px-4">
-							<button
-								class="flex items-center gap-1 sm:gap-2"
-								onclick={() => handleSort('duration')}
-								type="button"
-							>
-								<span class="hidden sm:inline">Length</span>
-								<span class="sm:hidden">Time</span>
-								{getSortIcon('duration')}
-							</button>
-						</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y">
-					{#each getSortedTracks() as track (track.fileName)}
-						<tr
-							class="cursor-pointer {currentFileName === track.fileName
-								? 'border-theme border-l-4'
-								: ''}"
-							onclick={() => handleTrackClick(track)}
-						>
-							<td class="w-16 px-2 py-3 text-center sm:px-4">
-								{#if track.isLoading}
-									<div class="animate-pulse">
-										<div class="mx-auto h-4 w-8 rounded"></div>
-									</div>
-								{:else}
-									<div>
-										{track.track || '—'}
-									</div>
-								{/if}
-							</td>
-							<td class="px-2 py-3 sm:px-4">
-								{#if track.isLoading}
-									<div class="flex items-center gap-2">
-										<div
-											class="border-theme h-3 w-3 animate-spin rounded-full border-2 border-t-transparent sm:h-4 sm:w-4"
-										></div>
-										<div class="animate-pulse">
-											<div class="h-4 w-24 rounded sm:w-32"></div>
-										</div>
-									</div>
-								{:else}
-									<div class="break-words">
-										<div>
-											{track.title || track.fileName.replace('.mp3', '')}
-										</div>
-										<div class="sm:hidden">
-											{track.artist || '—'}
-										</div>
-										{#if currentFileName === track.fileName}
-											<span class="ml-2">♪ Playing</span>
-										{/if}
-									</div>
-									{#if track.error}
-										<div class="mt-1">{track.error}</div>
-									{/if}
-								{/if}
-							</td>
-							<td class="hidden px-2 py-3 sm:table-cell sm:px-4">
-								{#if track.isLoading}
-									<div class="animate-pulse">
-										<div class="h-4 w-20 rounded"></div>
-									</div>
-								{:else}
-									<div class="break-words">
-										{track.artist || '—'}
-									</div>
-								{/if}
-							</td>
-							<td class="px-2 py-3 sm:px-4">
-								{#if track.isLoading}
-									<div class="animate-pulse">
-										<div class="h-4 w-12 rounded"></div>
-									</div>
-								{:else}
-									<div>
-										{formatDuration(track.duration)}
-									</div>
-								{/if}
-							</td>
+		{#if trackData.length === 0}
+			<p class="empty-state">No MP3 files</p>
+		{:else}
+			<div class="min-h-0 flex-1 overflow-auto">
+				<table class="w-full text-sm">
+					<caption class="sr-only">Tracks in the selected folder</caption>
+					<thead class="border-theme border-b">
+						<tr>
+							{#each columns as column (column.key)}
+								<th
+									class="px-3 py-3 font-medium {column.key === 'artist'
+										? 'hidden sm:table-cell'
+										: ''} {column.key === 'duration' ? 'text-right' : 'text-left'}"
+									aria-sort={sortColumn === column.key
+										? sortDirection === 'asc'
+											? 'ascending'
+											: 'descending'
+										: 'none'}
+								>
+									<button
+										class="inline-flex items-center gap-1"
+										onclick={() => handleSort(column.key)}
+										aria-label={'Sort by ' + column.name}
+										type="button"
+									>
+										{column.label}<span class="muted" aria-hidden="true"
+											>{getSortIcon(column.key)}</span
+										>
+									</button>
+								</th>
+							{/each}
 						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-
-		<div class="mt-2 flex flex-shrink-0 items-center justify-between">
-			<div>
-				{trackData.filter((track) => !track.isLoading).length} of {trackData.length} tracks loaded
+					</thead>
+					<tbody>
+						{#each getSortedTracks() as track (track.fileName)}
+							<tr
+								class="border-theme list-item cursor-pointer border-b last:border-b-0 {currentFileName ===
+								track.fileName
+									? 'is-selected'
+									: ''}"
+								onclick={() => handleTrackClick(track)}
+							>
+								<td class="px-3 py-3 tabular-nums">
+									{#if track.isLoading}
+										<div class="skeleton h-4 w-6 animate-pulse"></div>
+									{:else}
+										{track.track || '—'}
+									{/if}
+								</td>
+								<td class="px-3 py-3">
+									<button
+										type="button"
+										class="w-full text-left font-medium break-words"
+										aria-label={'Play ' + (track.title || track.fileName)}
+										aria-current={currentFileName === track.fileName ? 'true' : undefined}
+										onclick={(event) => {
+											event.stopPropagation();
+											handleTrackClick(track);
+										}}
+									>
+										{track.title || track.fileName.replace(/\.mp3$/i, '')}
+									</button>
+									{#if !track.isLoading}
+										<div class="helper-text break-words sm:hidden">{track.artist || '—'}</div>
+									{/if}
+									{#if currentFileName === track.fileName}
+										<span class="helper-text block">Current track</span>
+									{/if}
+									{#if track.error}
+										<p class="helper-text mt-1">{track.error}</p>
+									{/if}
+								</td>
+								<td class="hidden px-3 py-3 sm:table-cell">
+									{#if track.isLoading}
+										<div class="skeleton h-4 w-16 animate-pulse"></div>
+									{:else}
+										<div class="break-words">{track.artist || '—'}</div>
+									{/if}
+								</td>
+								<td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+									{#if track.isLoading}
+										<div class="skeleton ml-auto h-4 w-10 animate-pulse"></div>
+									{:else}
+										{formatDuration(track.duration)}
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
 			</div>
+		{/if}
+	</section>
+	{#if trackData.length > 0}
+		<div class="helper-text flex flex-wrap items-center justify-between gap-2" role="status">
+			<span
+				>{trackData.filter((track) => !track.isLoading).length} of {trackData.length} tracks loaded</span
+			>
 			{#if trackData.some((track) => track.isLoading)}
-				<div class="flex items-center gap-2">
-					<div
-						class="border-theme h-3 w-3 animate-spin rounded-full border-2 border-t-transparent"
-					></div>
-					<span>Loading metadata...</span>
-				</div>
+				<span>Reading track details</span>
 			{/if}
 		</div>
 	{/if}

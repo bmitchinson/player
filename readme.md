@@ -1,27 +1,70 @@
-## Purpose
+# Local Media Player
 
-my job restricts me from running vlc or cog ....
+A browser-based MP3 player and Pomodoro timer for local music folders.
 
-static site web app @ player.mitchinson.dev
+Hosted at [player.mitchinson.dev](https://player.mitchinson.dev).
 
-## Requirements
+## Music
 
-- plays back music from the local filesystem.
-    - ✅ here are no file uploads to any server.
-    - ✅ browser apis are used to load data from filesystem.
-- ✅ shows album art
-- ✅ track progress bar
-- show next up track
-- I'm realizing that [leerob vercel music app](https://github.com/leerob/next-music-player) has a lot of this already
-  - whatever i wanna make my own, i'll steal some of those feature requirements tho
-    - Uses MediaSession API to sync track metadata with system controls
-    - Press space to play/pause from anywhere in the app
+- Pick a local folder and browse its subfolders. Hidden files and folders are skipped.
+- Sort tracks by track number, title, artist, or length. Playback follows the table's sort order.
+- View embedded album artwork and track details.
+- Play, pause, seek, stop, repeat a song, or mute playback.
+- Adjust volume with a full-width slider in 0.1% steps, synchronized with the native audio controls.
+- Use system media controls where the browser supports the Media Session API.
 
-vibe code generated using claude sonnet 4 with zed, after this template init:
+The library and Now playing panels sit side by side on wide screens and stack on smaller screens. Now playing stays hidden until a folder is selected.
 
-![](init.jpg)
+Files are read on the device, not uploaded. Track metadata is not persistently cached. The selected library and timer state are kept in memory and reset when the page reloads.
 
-## Future Ideas
+## Pomodoro
 
-- ✅ Sort by track length, useful to cut out 0:03 tracks from OSTs
-- Folder specific theming
+Set focus minutes, break minutes, and the quantity of focus sessions. The defaults are 25 minutes, 5 minutes, and 4 sessions. Start, pause, resume, or reset the countdown. Reset unlocks the session settings.
+
+Each phase waits for you to start the next. There is no additional break after the final focus session.
+
+- Timer completion starts a locally generated repeating alarm and pauses music without losing the playback position. Each group has three dings starting 0.33 seconds apart, followed by four seconds of silence after the last ding fades.
+- Stop alarm dismisses the sound. Starting, resuming, resetting, editing, or extending the timer also stops it, as does resuming music or clicking a completion notification.
+- Click the countdown to pause and edit its remaining time as `MM:SS`. Resume timer applies a positive duration and continues the same phase, including after completion. Add-minute buttons also work on the edited value without resuming it.
+- Add 1 minute or Add 3 minutes extends the current phase. A finished timer restarts; a paused timer stays paused. Time added before Start is included in the first focus session.
+- Resuming music after a focus timer finishes starts a one-minute extension of that focus session. This also works with system media controls when they trigger the browser's play event.
+- Test alarm starts the same repeating sequence used on completion without changing the countdown. The button becomes Stop alarm while the sequence is active.
+- Desktop notifications are optional and disabled by default. Enabling the checkbox requests browser permission. Clicking a completion notification attempts to bring the player forward.
+
+Notification appearance and visibility depend on the browser and OS settings. The app cannot force a minimized window to center or bypass Do Not Disturb. The tab must remain open; browser or device suspension can delay completion signals. The countdown uses an absolute deadline so delayed updates do not accumulate timing drift.
+
+## Browser requirements
+
+Folder selection requires desktop Chrome or Edge and a secure context, such as HTTPS or `http://localhost`. An ordinary remote HTTP address may load the page while blocking folder access and notifications. On a Windows desktop running the app through WSL2, localhost forwarding can provide access at `http://localhost:5173`.
+
+Audio playback, the generated alarm, notifications, and system media controls depend on the browser's API support and permissions. Notification permission is requested only when the checkbox is enabled, never on page load or timer completion.
+
+## Development
+
+Use Bun and the committed lockfile. No backend is required.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+The default development address is `http://localhost:5173`. To listen on other network interfaces:
+
+```sh
+bun run dev --host 0.0.0.0 --port 5173
+```
+
+Development and preview servers are long-running processes. Check whether the port is already in use before starting another server. An agent should run a requested server in the background and keep its log outside the source tree.
+
+## Checks and production build
+
+```sh
+bun run check
+bun run lint
+bun run build
+bun run preview
+```
+
+The static build is written to `build/`. GitHub Actions builds with Bun and deploys that directory to GitHub Pages. `PUBLIC_COMMIT_SHA` supplies the footer version during deployment; local builds show `dev` when it is unset or set to `development`.
+
+See [sveltekit.md](sveltekit.md) for framework details and [AGENTS.md](AGENTS.md) for project structure and contributor guidance.
